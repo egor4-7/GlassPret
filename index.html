@@ -7,26 +7,38 @@
   <style>
     :root {
       --bg: #0b1018;
+      --bg-top: #1d2b44;
       --glass: rgba(255, 255, 255, 0.08);
       --border: rgba(255, 255, 255, 0.16);
       --ink: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
     }
+    body[data-period="night"] {
+      --bg: #06080f;
+      --bg-top: #141a33;
+      --accent: #818cf8;
+    }
+    body[data-period="morning"] {
+      --bg: #0e1621;
+      --bg-top: #264653;
+      --accent: #34d399;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-      background: radial-gradient(circle at 50% 0%, #1d2b44 0%, var(--bg) 70%);
+      background: radial-gradient(circle at 50% 0%, var(--bg-top) 0%, var(--bg) 72%);
       color: var(--ink);
       display: grid;
       place-items: center;
       padding: 18px;
+      transition: background 0.4s ease;
     }
     .widget {
       width: 100%;
-      max-width: 380px;
+      max-width: 390px;
       background: var(--glass);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
@@ -39,42 +51,77 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 13px;
       color: var(--muted);
     }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      color: var(--ink);
+    }
+    .species-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 12px;
+    }
     .stage {
-      margin: 14px 0;
-      height: 170px;
+      margin: 12px 0 14px;
+      height: 168px;
       border-radius: 24px;
       background: rgba(7, 10, 16, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.08);
       display: grid;
       place-items: center;
-      position: relative;
       cursor: pointer;
       user-select: none;
     }
     .pet {
-      font-size: 72px;
+      font-size: 74px;
       transition: transform 0.25s ease;
     }
     .stage.bounce .pet { transform: translateY(-10px) scale(1.08); }
     .bars { display: grid; gap: 8px; margin-bottom: 12px; }
     .bar-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
-    .bar { flex: 1; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
-    .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s ease; }
+    .bar {
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     button {
       font: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.08);
       color: var(--ink);
       border-radius: 999px;
-      padding: 8px 13px;
+      padding: 8px 12px;
       cursor: pointer;
+      touch-action: manipulation;
     }
-    button.primary { background: var(--accent); color: #06121d; border-color: var(--accent); font-weight: 600; }
+    button.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.2);
+    }
+    button.primary {
+      background: var(--accent);
+      color: #06121d;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
     form { display: flex; gap: 8px; }
     input {
       flex: 1;
@@ -87,14 +134,29 @@
       background: rgba(7, 10, 16, 0.65);
       color: var(--ink);
     }
-    .status { margin-top: 10px; font-size: 12px; color: var(--muted); min-height: 18px; }
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+    }
   </style>
 </head>
-<body>
+<body data-period="day">
   <section class="widget">
     <div class="top">
-      <strong id="petName">Моти</strong>
-      <span id="petMood">Спокоен</span>
+      <div>
+        <strong id="petName" style="color:var(--ink)">Моти</strong>
+        <span>·</span>
+        <span id="petMood">Спокоен</span>
+      </div>
+      <span class="badge" id="periodBadge">День</span>
+    </div>
+
+    <div class="species-bar" id="speciesBar">
+      <button type="button" data-species="cat">Кот</button>
+      <button type="button" data-species="dog">Пёс</button>
+      <button type="button" data-species="capybara">Капибара</button>
     </div>
 
     <div class="stage" id="stage" title="Нажми, чтобы погладить">
@@ -121,47 +183,76 @@
     </div>
 
     <form id="cmdForm">
-      <input id="cmdInput" type="text" placeholder="/pet feed, /pet sleep или имя..." />
+      <input id="cmdInput" type="text" placeholder="/pet feed, /pet species dog, /pet name ..." />
       <button type="submit">Ок</button>
     </form>
 
-    <div class="status" id="status">Тапни по питомцу — он сохранён локально.</div>
+    <div class="status" id="status">Состояние сохраняется локально в браузере.</div>
   </section>
 
   <script>
-    const KEY = "glasspet_state_v1";
+    const KEY = "glasspet_state_v2";
+    const SPECIES = {
+      cat:      { label: "Кот",      idle: "🐱", happy: "😸", hungry: "😿", sleep: "😴" },
+      dog:      { label: "Пёс",      idle: "🐶", happy: "🐕", hungry: "🥺", sleep: "💤" },
+      capybara: { label: "Капибара", idle: "🦫", happy: "😌", hungry: "🍃", sleep: "🪵" }
+    };
+
     const state = JSON.parse(localStorage.getItem(KEY) || "null") || {
       name: "Моти",
+      species: "cat",
       hunger: 70,
       cozy: 80,
-      sleeping: false
+      sleeping: false,
+      manualSleep: false
     };
 
     const clamp = (n) => Math.max(0, Math.min(100, n));
 
+    function getDayPeriod() {
+      const h = new Date().getHours();
+      if (h >= 23 || h < 6) return { id: "night", label: "Ночь", autoSleep: true };
+      if (h < 12) return { id: "morning", label: "Утро", autoSleep: false };
+      return { id: "day", label: "День", autoSleep: false };
+    }
+
     function render(msg) {
       localStorage.setItem(KEY, JSON.stringify(state));
+
+      const period = getDayPeriod();
+      document.body.dataset.period = period.id;
+      document.getElementById("periodBadge").textContent = period.label;
+
+      const isSleeping = state.manualSleep ? state.sleeping : (period.autoSleep || state.sleeping);
+      const pack = SPECIES[state.species] || SPECIES.cat;
+
       document.getElementById("petName").textContent = state.name;
       document.getElementById("hungerBar").style.width = state.hunger + "%";
       document.getElementById("cozyBar").style.width = state.cozy + "%";
       document.getElementById("hungerVal").textContent = state.hunger + "%";
       document.getElementById("cozyVal").textContent = state.cozy + "%";
 
+      document.querySelectorAll("[data-species]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.species === state.species);
+      });
+
       const avatar = document.getElementById("petAvatar");
       const mood = document.getElementById("petMood");
-      if (state.sleeping) {
-        avatar.textContent = "😴";
-        mood.textContent = "Спит";
+      if (isSleeping) {
+        avatar.textContent = pack.sleep;
+        mood.textContent = period.autoSleep && !state.manualSleep ? "Дремлет ночью" : "Спит";
       } else if (state.hunger < 30) {
-        avatar.textContent = "😿";
+        avatar.textContent = pack.hungry;
         mood.textContent = "Хочет перекус";
       } else if (state.cozy >= 75) {
-        avatar.textContent = "😸";
-        mood.textContent = "Мурлычет";
+        avatar.textContent = pack.happy;
+        mood.textContent = "Рядом и доволен";
       } else {
-        avatar.textContent = "🐱";
-        mood.textContent = "Рядом";
+        avatar.textContent = pack.idle;
+        mood.textContent = "Спокоен";
       }
+
+      document.getElementById("sleepBtn").textContent = isSleeping ? "Разбудить" : "Сон";
       if (msg) document.getElementById("status").textContent = msg;
     }
 
@@ -174,6 +265,7 @@
 
     function feed() {
       state.sleeping = false;
+      state.manualSleep = true;
       state.hunger = clamp(state.hunger + 20);
       bounce();
       render(`${state.name} поел и доволен.`);
@@ -181,16 +273,30 @@
 
     function pet() {
       state.sleeping = false;
+      state.manualSleep = true;
       state.cozy = clamp(state.cozy + 15);
       bounce();
       render(`${state.name} жмурится от ласки.`);
     }
 
     function toggleSleep() {
-      state.sleeping = !state.sleeping;
+      const period = getDayPeriod();
+      const currentlySleeping = state.manualSleep ? state.sleeping : (period.autoSleep || state.sleeping);
+      state.sleeping = !currentlySleeping;
+      state.manualSleep = true;
       render(state.sleeping ? `${state.name} свернулся калачиком.` : `${state.name} проснулся.`);
     }
 
+    function setSpecies(kind) {
+      if (!SPECIES[kind]) return;
+      state.species = kind;
+      bounce();
+      render(`Вид: ${SPECIES[kind].label}.`);
+    }
+
+    document.querySelectorAll("[data-species]").forEach((btn) => {
+      btn.addEventListener("click", () => setSpecies(btn.dataset.species));
+    });
     document.getElementById("stage").addEventListener("click", pet);
     document.getElementById("feedBtn").addEventListener("click", feed);
     document.getElementById("petBtn").addEventListener("click", pet);
@@ -202,11 +308,14 @@
       const raw = input.value.trim();
       if (!raw) return;
       const low = raw.toLowerCase();
+
       if (low === "/pet feed") feed();
       else if (low === "/pet sleep") toggleSleep();
       else if (low.startsWith("/pet name ")) {
         state.name = raw.slice(10).trim().slice(0, 16) || state.name;
         render(`Теперь питомца зовут ${state.name}.`);
+      } else if (low.startsWith("/pet species ")) {
+        setSpecies(low.slice(13).trim());
       } else {
         pet();
       }
